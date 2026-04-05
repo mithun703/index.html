@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Signal Calculator</title>
+
+<style>
+body {
+    font-family: Arial, sans-serif;
+    background: #0f172a;
+    color: white;
+    text-align: center;
+}
+.container {
+    width: 90%;
+    max-width: 800px;
+    margin: auto;
+}
+button {
+    margin: 10px;
+    padding: 10px 20px;
+    border: none;
+    border-radius: 8px;
+    cursor: pointer;
+    background: #22c55e;
+    color: black;
+    font-weight: bold;
+}
+input, textarea {
+    width: 90%;
+    padding: 10px;
+    margin: 10px;
+    border-radius: 6px;
+}
+.result {
+    margin-top: 20px;
+    background: #1e293b;
+    padding: 15px;
+    border-radius: 10px;
+}
+</style>
+</head>
+
+<body>
+
+<div class="container">
+    <h1>🔥 Signal Calculator</h1>
+
+    <h2>1. Autocorrelation</h2>
+    <input id="autoInput" placeholder="Enter signal (e.g. 1 2 3 4)">
+    <button onclick="autoCalc()">Calculate</button>
+
+    <h2>2. Markov Chain (Steady State)</h2>
+    <textarea id="markovInput" placeholder="Enter matrix rows (e.g. 0.5 0.5\n0.2 0.8)"></textarea>
+    <button onclick="markovCalc()">Calculate</button>
+
+    <h2>3. Cross-Correlation</h2>
+    <input id="crossInput1" placeholder="Enter signal X (e.g. 1 2 3 4)">
+    <input id="crossInput2" placeholder="Enter signal Y (e.g. 2 1 0 1)">
+    <button onclick="crossCalc()">Calculate</button>
+
+    <div class="result" id="output"></div>
+</div>
+
+<script>
+function autoCalc() {
+    let input = document.getElementById("autoInput").value.split(" ").map(Number);
+    let n = input.length;
+    let mean = input.reduce((a,b)=>a+b)/n;
+    let result = [];
+
+    for (let lag=0; lag<n; lag++) {
+        let sum = 0;
+        for (let i=0; i<n-lag; i++) {
+            sum += (input[i]-mean)*(input[i+lag]-mean);
+        }
+        result.push((sum/n).toFixed(4));
+    }
+
+    document.getElementById("output").innerText = "Autocorrelation: " + result;
+}
+
+function markovCalc() {
+    let rows = document.getElementById("markovInput").value.trim().split("\n");
+    let matrix = rows.map(r => r.split(" ").map(Number));
+
+    let n = matrix.length;
+    let prob = Array(n).fill(1/n);
+
+    for (let k=0; k<50; k++) {
+        let newProb = Array(n).fill(0);
+        for (let i=0; i<n; i++) {
+            for (let j=0; j<n; j++) {
+                newProb[j] += prob[i]*matrix[i][j];
+            }
+        }
+        prob = newProb;
+    }
+
+    document.getElementById("output").innerText = "Steady State: " + prob.map(x=>x.toFixed(4));
+}
+
+function crossCalc() {
+    let x = document.getElementById("crossInput1").value.split(" ").map(Number);
+    let y = document.getElementById("crossInput2").value.split(" ").map(Number);
+
+    let n = x.length;
+    let m = y.length;
+    let result = [];
+
+    for (let lag = -(m-1); lag < n; lag++) {
+        let sum = 0;
+        for (let i = 0; i < n; i++) {
+            let j = i - lag;
+            if (j >= 0 && j < m) {
+                sum += x[i] * y[j];
+            }
+        }
+        result.push(sum.toFixed(4));
+    }
+
+    document.getElementById("output").innerText = "Cross-Correlation: " + result;
+}
+</script>
+
+</body>
+</html>
